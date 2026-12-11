@@ -42,6 +42,21 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
 
 
     /**
+     * Checks whether any developer already uses the given email (case-insensitive) or phone number.
+     */
+    boolean existsByEmailIgnoreCaseOrPhoneNumber(String email, String phoneNumber);
+
+    /**
+     * Checks whether a different developer already uses the given email (case-insensitive).
+     */
+    boolean existsByEmailIgnoreCaseAndDeveloperIdNot(String email, Long developerId);
+
+    /**
+     * Checks whether a different developer already uses the given phone number.
+     */
+    boolean existsByPhoneNumberAndDeveloperIdNot(String phoneNumber, Long developerId);
+
+    /**
      * Custom JPQL query for skill-based search.
      * JPQL (Java Persistence Query Language) uses entity class names and field names,
      * not table/column names.
@@ -51,15 +66,22 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
      *   - Joins on the skills collection
      *   - Filters where skill name matches (case insensitive)
      */
-    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s WHERE LOWER(s) = LOWER(:skillName)")
+    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s WHERE LOWER(s.name) = LOWER(:skillName)")
     public List<Developer> getDeveloperBySkill(@Param("skillName") String skill);
 
     /**
-     * Native SQL query (using actual table/column names, not entity names).
-     * Use when JPQL can't express what you need.
+     * Custom JPQL query for skill-based search with optional developer name filter.
      */
-    @Query(value = "SELECT COUNT(*) FROM developers WHERE email = :email AND " +
+    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s " +
+            "WHERE LOWER(s.name) = LOWER(:skillName) " +
+            "AND LOWER(d.name) LIKE LOWER(CONCAT('%', :name, '%'))")
+    List<Developer> getDeveloperBySkillAndName(@Param("skillName") String skill, @Param("name") String name);
+
+    /**
+     * Native SQL query (using actual table/column names, not entity names).
+     */
+    @Query(value = "SELECT * FROM developers WHERE email = :email AND " +
             "phone_number = :phoneNumber", nativeQuery = true)
-    Optional<Developer> findByEmailAndPhoneNumber(String email, String phoneNumber);
+    Optional<Developer> findByEmailAndPhoneNumber(@Param("email") String email, @Param("phoneNumber") String phoneNumber);
 
 }
